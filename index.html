@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>Amigo secreto</title>
 <style>
   :root {
@@ -37,26 +38,9 @@
   }
   h1 { font-size: 1.9rem; line-height: 1.15; margin: 0 0 8px; }
   p.sub { margin: 0 0 22px; color: var(--muted); font-size: 1rem; line-height: 1.4; }
-  label { display: block; font-weight: 600; margin-bottom: 8px; text-align: left; }
-  select {
-    width: 100%;
-    font-size: 1.1rem; /* 16px+ evita el zoom automatico en iPhone */
-    padding: 14px 12px;
-    border-radius: 12px;
-    border: 2px solid #e3cfc0;
-    background: #fff;
-    color: var(--ink);
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-    background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%;
-    background-size: 6px 6px, 6px 6px;
-    background-repeat: no-repeat;
-  }
-  select:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   button {
     width: 100%;
-    margin-top: 16px;
+    margin-top: 6px;
     font-size: 1.1rem;
     font-weight: 700;
     padding: 15px;
@@ -67,8 +51,7 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  button:disabled { opacity: .5; cursor: default; }
-  button.ghost { background: transparent; color: var(--muted); font-weight: 600; margin-top: 8px; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   .hidden { display: none !important; }
 
@@ -101,27 +84,25 @@
 <main>
   <h1>Amigo secreto</h1>
 
-  <section id="paso1">
-    <p class="sub">Elige tu nombre y descubre a quién le regalas.</p>
-    <label for="quien">¿Quién eres?</label>
-    <select id="quien">
-      <option value="">Selecciona tu nombre…</option>
-    </select>
-    <button id="btnSortear" disabled>Descubrir mi amigo secreto</button>
+  <section id="invalido" class="hidden">
+    <p class="sub">Este link no funciona. Pídele al organizador que te reenvíe tu link personal, completo y sin cortar.</p>
+  </section>
+
+  <section id="paso1" class="hidden">
+    <p class="sub" id="saludo1"></p>
+    <button id="btnSortear">Descubrir mi amigo secreto</button>
   </section>
 
   <section id="paso2" class="hidden">
-    <p class="sub" id="saludo"></p>
+    <p class="sub" id="saludo2">Tu amigo secreto es…</p>
     <div id="reel" class="reel" aria-live="polite">…</div>
     <p class="hint hidden" id="aviso">Guárdalo en secreto. Si se te olvida, vuelve a entrar y te saldrá el mismo. ¡Ya quedó guardado tu amigo secreto!</p>
-    <button class="ghost hidden" id="btnVolver">Volver</button>
   </section>
 </main>
 
 <script>
-/* ===== CONFIGURACION =====
-   Para cambiar los participantes, edita esta lista.
-   Ojo: si cambias la lista, el orden o la SEMILLA, el resultado cambia. */
+/* ===== PARTICIPANTES =====
+   No cambies esta lista una vez repartidos los links. */
 const NOMBRES = [
   "Sergio Brevis",
   "Patricia Contreras",
@@ -131,73 +112,66 @@ const NOMBRES = [
   "Katerin Brevis",
   "Karol Brevis"
 ];
-const SEMILLA = "navidad-2026-familia";
 
-/* ===== SORTEO DETERMINISTA =====
-   Siempre da el mismo resultado con la misma lista y semilla.
-   Usa el algoritmo de Sattolo: genera un ciclo unico, asi que
-   nadie se saca a si mismo y todos reciben y dan exactamente una vez. */
-function xmur3(str) {
-  let h = 1779033703 ^ str.length;
-  for (let i = 0; i < str.length; i++) {
-    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
-    h = (h << 13) | (h >>> 19);
-  }
-  return function () {
-    h = Math.imul(h ^ (h >>> 16), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return (h ^= h >>> 16) >>> 0;
-  };
-}
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function calcularAsignaciones(nombres, semilla) {
-  const rand = mulberry32(xmur3(semilla)());
-  const orden = nombres.slice();
-  for (let i = orden.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * i); // 0..i-1, nunca i
-    [orden[i], orden[j]] = [orden[j], orden[i]];
-  }
-  const mapa = {};
-  for (let i = 0; i < orden.length; i++) {
-    mapa[orden[i]] = orden[(i + 1) % orden.length];
-  }
-  return mapa;
-}
-const ASIGNACION = calcularAsignaciones(NOMBRES, SEMILLA);
+/* ===== DATOS CIFRADOS =====
+   Reemplaza la linea de abajo por la que te da generador.html.
+   Sin la llave del link personal, estos datos no se pueden leer. */
+const DATOS = {"urjGOEd6K-g":{"iv":"Fa-Bc_wxCp6wPz0D","ct":"ZiG6pQp2ozT83OJmEj86L1py4d7vM1_TpFAUfBi5Gbtr70NgXqnxpStjZ75XF3wchK4BOJAnMw8lZfz7QCfmaSPN6os"},"W_bbEnzsZS0":{"iv":"VqXKYDWlqllWEWQv","ct":"an8jwLF36aP_pq0F398nTLy2DAWawwfbkgZYzsDTfoogMgUiOO3UIcAHqLPfpusUqA8mmlq1eJGxAY4sY7fnNv0"},"f-bg1eXUPmc":{"iv":"G78v5QMbktfN5pAT","ct":"C9pQbpJiT4a1XOdc0jz5erhwSP7eimD64w7aFFcV72skaR2u6P6IYqaodLqNNQGjXR4tvjpYDpW04_e7Hf94LQ"},"u_4-tB4Jybw":{"iv":"VvJxnndXRZC60jaO","ct":"IFqsvCpYxhdn5cBdC7Jch50Y3yD0_ATTrjrRU4N_SPYw_SC2x1XQS8PHl7QkSBtC1eIGz-QrZ9NuPR4"},"jX_PUXBC8bg":{"iv":"ZT3QRUl0bzOQcBNl","ct":"u7VSYR8yEQMxjLIOOriKHO8ZZjcIQVzGZEKcLyG_-9eNz_EL8XgESnLVGp8OQjGQHwLdxbQIWmNgDh3YbkDr41w"},"qev8_SBfpEM":{"iv":"ZEcqIjS8niEFYaDw","ct":"JUfWKKoKgMxEW2tDgzpX30y1eeNmQOUsNwRG-ceK4ydqFAmRrXovPw3Let4TOXzBA1otVG2RwKTSWtGNe0bZIw"},"-YBWfc7UdbU":{"iv":"6AVT5P5Bjf0t7fSZ","ct":"BNFqVrhiMiH5pKCmSOI06FcgKWZ7EVLgSq3D7Sg9zZdQ5DdpClBLeOJFnim1UauSCPZe10EnfCm0ZStCQ8U"}};
 
-/* ===== INTERFAZ ===== */
+/* ===== DESCIFRADO ===== */
+function b64uABytes(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bin = atob(s);
+  const b = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+  return b;
+}
+async function descifrar(hash, datos) {
+  const partes = hash.replace(/^#/, "").split(".");
+  const id = partes[0], llave = partes[1];
+  if (!id || !llave || !Object.prototype.hasOwnProperty.call(datos, id)) throw new Error("link invalido");
+  const k = await crypto.subtle.importKey("raw", b64uABytes(llave), "AES-GCM", false, ["decrypt"]);
+  const buf = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: b64uABytes(datos[id].iv) },
+    k,
+    b64uABytes(datos[id].ct)
+  );
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+/* ===UI=== */
 const $ = (id) => document.getElementById(id);
-const selector = $("quien"), btn = $("btnSortear"), reel = $("reel");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-NOMBRES.slice().sort((a, b) => a.localeCompare(b, "es")).forEach((n) => {
-  const o = document.createElement("option");
-  o.value = n; o.textContent = n;
-  selector.appendChild(o);
-});
-selector.addEventListener("change", () => { btn.disabled = !selector.value; });
-
+let persona = null;
 let girando = false;
-btn.addEventListener("click", () => {
-  const yo = selector.value;
-  if (!yo || girando) return;
+
+async function iniciar() {
+  ["invalido", "paso1", "paso2"].forEach((s) => $(s).classList.add("hidden"));
+  persona = null;
+  try {
+    persona = await descifrar(location.hash, DATOS);
+  } catch (e) {
+    $("invalido").classList.remove("hidden");
+    return;
+  }
+  $("saludo1").textContent = "Hola, " + persona.yo + ". Toca el botón para descubrir a quién le regalas.";
+  $("paso1").classList.remove("hidden");
+}
+window.addEventListener("hashchange", iniciar);
+iniciar();
+
+$("btnSortear").addEventListener("click", () => {
+  if (!persona || girando) return;
   girando = true;
+  const reel = $("reel");
   $("paso1").classList.add("hidden");
   $("paso2").classList.remove("hidden");
-  $("saludo").textContent = "Hola, " + yo + ". Tu amigo secreto es…";
   $("aviso").classList.add("hidden");
-  $("btnVolver").classList.add("hidden");
   reel.className = "reel spinning";
 
-  const resultado = ASIGNACION[yo];
-  const otros = NOMBRES.filter((n) => n !== yo);
+  const resultado = persona.regalo;
+  const otros = NOMBRES.filter((n) => n !== persona.yo);
   const total = reduceMotion ? 6 : 28;
   let paso = 0, ultimo = "";
 
@@ -206,7 +180,6 @@ btn.addEventListener("click", () => {
       reel.textContent = resultado;
       reel.className = "reel done";
       $("aviso").classList.remove("hidden");
-      $("btnVolver").classList.remove("hidden");
       girando = false;
       return;
     }
@@ -215,18 +188,10 @@ btn.addEventListener("click", () => {
     ultimo = n;
     reel.textContent = n;
     paso++;
-    // empieza rapido y se va frenando
     const espera = reduceMotion ? 150 : 60 + Math.pow(paso / total, 3) * 380;
     setTimeout(tick, espera);
   }
   tick();
-});
-
-$("btnVolver").addEventListener("click", () => {
-  $("paso2").classList.add("hidden");
-  $("paso1").classList.remove("hidden");
-  selector.value = "";
-  btn.disabled = true;
 });
 </script>
 </body>
